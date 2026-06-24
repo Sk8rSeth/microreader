@@ -362,6 +362,14 @@ void ReaderScreen::start(DrawBuffer& buf, IRuntime& runtime) {
   chapter_idx_ = 0;
   page_pos_ = PagePosition{0, 0};
   image_size_fn_ = make_image_size_query(mrb_, path_, static_cast<uint16_t>(buf.width()));
+  // Find the first non-empty chapter; that is where the cover page lives.
+  cover_chapter_idx_ = 0;
+  for (uint16_t ci = 0; ci < mrb_.chapter_count(); ++ci) {
+    if (mrb_.chapter_paragraph_count(ci) > 0) {
+      cover_chapter_idx_ = ci;
+      break;
+    }
+  }
   saved_chapter_idx_ = 0;
   saved_page_pos_ = PagePosition{0, 0};
   load_position_();
@@ -653,6 +661,7 @@ void ReaderScreen::collect_page_links_() {
 
 void ReaderScreen::render_page_(DrawBuffer& buf) {
   const bool dm = app_ && app_->dark_mode();
+  const bool is_cover_page = (chapter_idx_ == cover_chapter_idx_ && page_pos_.paragraph == 0 && page_pos_.offset == 0);
   const int W = buf.width();
   const int H = buf.height();
 
@@ -791,6 +800,8 @@ void ReaderScreen::render_page_(DrawBuffer& buf) {
     if (!decode_image_to_buffer_(itd.key, itd.offset, buf, itd.x, itd.y, static_cast<uint16_t>(itd.w),
                                  static_cast<uint16_t>(itd.h), itd.src_y, itd.clip_h)) {
       buf.fill_rect(itd.x, itd.y, itd.w, itd.h, false);
+    } else if (dm && !is_cover_page) {
+      buf.invert_rect(itd.x, itd.y, itd.w, itd.h);
     }
   }
 

@@ -247,6 +247,31 @@ class DrawBuffer {
     }
   }
 
+  // Invert all pixels in a logical rectangle (XOR each bit).
+  void invert_rect(int lx, int ly, int w, int h) {
+    for (int row = 0; row < h; ++row) {
+      for (int col = 0; col < w; ++col) {
+        int px, py;
+        if (rotation_ == Rotation::Deg0) {
+          px = lx + col;
+          py = ly + row;
+          if (px < 0 || px >= DisplayFrame::kPhysicalWidth || py < 0 || py >= DisplayFrame::kPhysicalHeight)
+            continue;
+        } else {
+          const int llx = lx + col, lly = ly + row;
+          if (llx < 0 || llx >= kWidth || lly < 0 || lly >= kHeight)
+            continue;
+          px = lly;
+          py = DisplayFrame::kPhysicalHeight - 1 - llx;
+        }
+        uint8_t* buf = inactive_();
+        const int px_buf = px + DisplayFrame::kPanelOffsetX;
+        const size_t bidx = static_cast<size_t>(py) * DisplayFrame::kStride + px_buf / 8;
+        buf[bidx] ^= static_cast<uint8_t>(0x80u >> (px_buf & 7));
+      }
+    }
+  }
+
   // Set a single logical pixel.
   void set_pixel(int lx, int ly, bool white) {
     int px, py;

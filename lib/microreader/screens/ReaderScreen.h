@@ -144,6 +144,9 @@ class ReaderScreen final : public IScreen {
   size_t saved_chapter_idx_ = 0;
   PagePosition saved_page_pos_;
 
+  // Index of the first non-empty chapter (cover page lives here).
+  size_t cover_chapter_idx_ = 0;
+
   ImageSizeQuery image_size_fn_;
   bool grayscale_pending_ = false;
   bool grayscale_active_ = false;
