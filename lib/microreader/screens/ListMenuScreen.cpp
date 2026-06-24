@@ -112,7 +112,8 @@ void ListMenuScreen::center_on_selected_() {
 void ListMenuScreen::draw_all_(DrawBuffer& buf, std::optional<uint8_t> battery_pct) const {
   const int W = buf.width();
   const int H = buf.height();
-  buf.fill(true);
+  const bool dm = app_ && app_->dark_mode();
+  buf.fill(!dm);
   const int header_h = draw_header_(buf, W, H);
   const int bottom_h = draw_bottom_(buf, W, H, battery_pct);  // == kBottomAreaH
   draw_list_(buf, W, H, header_h, bottom_h);
@@ -142,16 +143,17 @@ int ListMenuScreen::compute_header_h_() const {
 //    Returns header_h = pixels from y=0 to where list items begin.
 // ─────────────────────────────────────────────────────────────────────────────
 int ListMenuScreen::draw_header_(DrawBuffer& buf, int W, int H) const {
+  const bool dm = app_ && app_->dark_mode();
   if (title_ && header_font_.valid()) {
     const size_t len = std::strlen(title_);
     const int tw = header_font_.word_width(title_, len, FontStyle::Regular);
-    buf.draw_text_proportional((W - tw) / 2, kHeaderY + header_font_.baseline(), title_, header_font_, false);
+    buf.draw_text_proportional((W - tw) / 2, kHeaderY + header_font_.baseline(), title_, header_font_, dm);
   }
   if (title2_ && header_font_.valid()) {
     const size_t len = std::strlen(title2_);
     const int tw = header_font_.word_width(title2_, len, FontStyle::Regular);
     const int y = kHeaderY + header_font_.y_advance();
-    buf.draw_text_proportional((W - tw) / 2, y + header_font_.baseline(), title2_, header_font_, false);
+    buf.draw_text_proportional((W - tw) / 2, y + header_font_.baseline(), title2_, header_font_, dm);
   }
 
   // Subtitles stack from the bottom edge of the title block.
@@ -163,7 +165,7 @@ int ListMenuScreen::draw_header_(DrawBuffer& buf, int W, int H) const {
     if (text.empty() || !ui_font_.valid())
       return;
     const int sw = ui_font_.word_width(text.c_str(), text.size(), FontStyle::Regular);
-    buf.draw_text_proportional((W - sw) / 2, sub_y + ui_font_.baseline(), text.c_str(), text.size(), ui_font_, false);
+    buf.draw_text_proportional((W - sw) / 2, sub_y + ui_font_.baseline(), text.c_str(), text.size(), ui_font_, dm);
     subtitle_h += ui_font_.y_advance() + kSubtitleSpacing;
     sub_y += ui_font_.y_advance() + kSubtitleSpacing;
   };
@@ -181,6 +183,7 @@ int ListMenuScreen::draw_header_(DrawBuffer& buf, int W, int H) const {
 //    Returns bottom_h = pixels reserved at the bottom (list must stay above).
 // ─────────────────────────────────────────────────────────────────────────────
 int ListMenuScreen::draw_bottom_(DrawBuffer& buf, int W, int H, std::optional<uint8_t> battery_pct) const {
+  const bool dm = app_ && app_->dark_mode();
   if (battery_pct.has_value()) {
     const int bat_pct = battery_pct.value();
     const int kBarW = 26;
@@ -189,19 +192,19 @@ int ListMenuScreen::draw_bottom_(DrawBuffer& buf, int W, int H, std::optional<ui
     const int kBarY = H - kHintCenterY - kBarH / 2;  // centre the bar on the hint line
 
     // Outline: rounded corners.
-    buf.fill_rect(kBarX + 1, kBarY, kBarW - 2, 1, false);
-    buf.fill_rect(kBarX + 1, kBarY + kBarH - 1, kBarW - 2, 1, false);
-    buf.fill_rect(kBarX, kBarY + 1, 1, kBarH - 2, false);
-    buf.fill_rect(kBarX + kBarW - 1, kBarY + 1, 1, kBarH - 2, false);
+    buf.fill_rect(kBarX + 1, kBarY, kBarW - 2, 1, dm);
+    buf.fill_rect(kBarX + 1, kBarY + kBarH - 1, kBarW - 2, 1, dm);
+    buf.fill_rect(kBarX, kBarY + 1, 1, kBarH - 2, dm);
+    buf.fill_rect(kBarX + kBarW - 1, kBarY + 1, 1, kBarH - 2, dm);
 
     // Fill bar: sloped right edge (fuller = wider).
     const int max_fill = kBarW - 4;
     const int filled = (bat_pct * max_fill) / 100;
     if (filled > 0) {
-      buf.fill_row(kBarY + 5, kBarX + 2, kBarX + 2 + std::min(filled + 3, max_fill), false);
-      buf.fill_row(kBarY + 4, kBarX + 2, kBarX + 2 + std::min(filled + 2, max_fill), false);
-      buf.fill_row(kBarY + 3, kBarX + 2, kBarX + 2 + std::min(filled + 1, max_fill), false);
-      buf.fill_row(kBarY + 2, kBarX + 2, kBarX + 2 + std::min(filled, max_fill), false);
+      buf.fill_row(kBarY + 5, kBarX + 2, kBarX + 2 + std::min(filled + 3, max_fill), dm);
+      buf.fill_row(kBarY + 4, kBarX + 2, kBarX + 2 + std::min(filled + 2, max_fill), dm);
+      buf.fill_row(kBarY + 3, kBarX + 2, kBarX + 2 + std::min(filled + 1, max_fill), dm);
+      buf.fill_row(kBarY + 2, kBarX + 2, kBarX + 2 + std::min(filled, max_fill), dm);
     }
   }
 
@@ -213,6 +216,7 @@ int ListMenuScreen::draw_bottom_(DrawBuffer& buf, int W, int H, std::optional<ui
 // 4. draw_list_: draws the scrollable item list, scrollbar, and boundary lines.
 // ─────────────────────────────────────────────────────────────────────────────
 void ListMenuScreen::draw_list_(DrawBuffer& buf, int W, int H, int header_h, int bottom_h) const {
+  const bool dm = app_ && app_->dark_mode();
   const int n = count();
   if (!ui_font_.valid())
     return;
@@ -221,7 +225,7 @@ void ListMenuScreen::draw_list_(DrawBuffer& buf, int W, int H, int header_h, int
     static const char* kEmpty = "No items";
     const int ew = ui_font_.word_width(kEmpty, std::strlen(kEmpty), FontStyle::Regular);
     buf.draw_text_proportional((W - ew) / 2, H / 2 + ui_font_.baseline() - 2, kEmpty, std::strlen(kEmpty), ui_font_,
-                               false);
+                               dm);
     return;
   }
 
@@ -281,7 +285,7 @@ void ListMenuScreen::draw_list_(DrawBuffer& buf, int W, int H, int header_h, int
       const std::string_view hdr = get_item_label(i);
       if (!hdr.empty()) {
         const int hw = ui_font_.word_width(hdr.data(), hdr.size(), FontStyle::Regular);
-        buf.draw_text_proportional((W - hw) / 2, y + baseline, hdr.data(), hdr.size(), ui_font_, false);
+        buf.draw_text_proportional((W - hw) / 2, y + baseline, hdr.data(), hdr.size(), ui_font_, dm);
         y += line_h;
       } else {
         y += line_h / 2;
@@ -328,18 +332,18 @@ void ListMenuScreen::draw_list_(DrawBuffer& buf, int W, int H, int header_h, int
       if (align_left_) {
         const int bar_x = 16;
         const int bar_width = W - 32 - landscape_pad;
-        buf.fill_rect(bar_x + 1, sel_top, bar_width - 2, bar_h, false);
-        buf.fill_rect(bar_x, sel_top + 1, 1, bar_h - 2, false);
-        buf.fill_rect(bar_x + bar_width - 1, sel_top + 1, 1, bar_h - 2, false);
-        buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, true);
+        buf.fill_rect(bar_x + 1, sel_top, bar_width - 2, bar_h, dm);
+        buf.fill_rect(bar_x, sel_top + 1, 1, bar_h - 2, dm);
+        buf.fill_rect(bar_x + bar_width - 1, sel_top + 1, 1, bar_h - 2, dm);
+        buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, !dm);
       } else {
-        buf.fill_rect(ix - bar_w, sel_top, iw + bar_w * 2, bar_h, false);
-        buf.fill_rect(ix - bar_w - 1, sel_top + 1, 1, bar_h - 2, false);
-        buf.fill_rect(ix + iw + bar_w, sel_top + 1, 1, bar_h - 2, false);
-        buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, true);
+        buf.fill_rect(ix - bar_w, sel_top, iw + bar_w * 2, bar_h, dm);
+        buf.fill_rect(ix - bar_w - 1, sel_top + 1, 1, bar_h - 2, dm);
+        buf.fill_rect(ix + iw + bar_w, sel_top + 1, 1, bar_h - 2, dm);
+        buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, !dm);
       }
     } else {
-      buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, false);
+      buf.draw_text_proportional(ix, y + baseline, label, len, ui_font_, dm);
     }
     y += line_h;
   }
@@ -359,15 +363,16 @@ void ListMenuScreen::draw_list_(DrawBuffer& buf, int W, int H, int header_h, int
     const int max_scroll = n - visible;
     const int thumb_y = sb_top + (max_scroll > 0 ? track * scroll_offset_ / max_scroll : 0);
 
-    buf.fill_rect(sb_x + 1, thumb_y, sb_w - 2, 1, false);                // top cap
-    buf.fill_rect(sb_x, thumb_y + 1, sb_w, thumb_h - 2, false);          // body
-    buf.fill_rect(sb_x + 1, thumb_y + thumb_h - 1, sb_w - 2, 1, false);  // bottom cap
+    buf.fill_rect(sb_x + 1, thumb_y, sb_w - 2, 1, dm);                // top cap
+    buf.fill_rect(sb_x, thumb_y + 1, sb_w, thumb_h - 2, dm);          // body
+    buf.fill_rect(sb_x + 1, thumb_y + thumb_h - 1, sb_w - 2, 1, dm);  // bottom cap
   }
 }
 
 void ListMenuScreen::draw_button_hints_(DrawBuffer& buf) const {
   if (!ui_font_.valid())
     return;
+  const bool dm = app_ && app_->dark_mode();
   const int W = buf.width();
   const int H = buf.height();
   const int baseline = ui_font_.baseline();
@@ -396,13 +401,13 @@ void ListMenuScreen::draw_button_hints_(DrawBuffer& buf) const {
       // because pair0 is smaller and pair1 is larger.
       int mapped_i = 3 - i;
       const int text_y = btns[mapped_i] - ui_font_.y_advance() / 2 + baseline;
-      buf.draw_text_proportional(text_x, text_y, kLabels[i], kLens[i], ui_font_, false);
+      buf.draw_text_proportional(text_x, text_y, kLabels[i], kLens[i], ui_font_, dm);
     } else {
       // Per-size vertical nudge to keep glyphs visually centred on kHintCenterY.
       static constexpr int kHintGlyphNudge[3] = {1, 0, 0};
       const int nudge = kHintGlyphNudge[std::min(font_size_idx_, 2)];
       const int text_y = H - kHintCenterY - (ui_font_.y_advance() + 1) / 2 + baseline + nudge;
-      buf.draw_text_proportional(btns[i] - lw / 2, text_y, kLabels[i], kLens[i], ui_font_, false);
+      buf.draw_text_proportional(btns[i] - lw / 2, text_y, kLabels[i], kLens[i], ui_font_, dm);
     }
   }
 }

@@ -392,8 +392,9 @@ show_error:
   ESP_LOGE("reader", "BOOK_FAIL: %s", path_.c_str());
 #endif
   if (buf_was_touched_) {
-    buf.fill(true);
-    buf.draw_text(kPaddingLeft, kPaddingTop, "Failed to open book", true, kScale);
+    const bool dm = app_ && app_->dark_mode();
+    buf.fill(!dm);
+    buf.draw_text(kPaddingLeft, kPaddingTop, "Failed to open book", !dm, kScale);
   }
 }
 
@@ -651,6 +652,7 @@ void ReaderScreen::collect_page_links_() {
 }
 
 void ReaderScreen::render_page_(DrawBuffer& buf) {
+  const bool dm = app_ && app_->dark_mode();
   const int W = buf.width();
   const int H = buf.height();
 
@@ -746,18 +748,18 @@ void ReaderScreen::render_page_(DrawBuffer& buf) {
     }
   }
 
-  // Track whether grayscale pass is needed (deferred to update()).
-  grayscale_pending_ = fset && fset->has_grayscale();
+  // Grayscale anti-aliasing is not compatible with dark mode (planes assume white bg).
+  grayscale_pending_ = fset && fset->has_grayscale() && !dm;
 
   // ── BW rendering
   // ────────────────────────────────────────────────────────
 #ifdef ESP_PLATFORM
   int64_t t_draw = esp_timer_get_time();
 #endif
-  buf.fill(true);
+  buf.fill(!dm);
 
   if (fset) {
-    render_text_(buf, *fset, GrayPlane::BW, false, reader_settings_.h_padding());
+    render_text_(buf, *fset, GrayPlane::BW, dm, reader_settings_.h_padding());
   } else {
     for (const auto& ci : page_.items) {
       const PageTextItem* item = std::get_if<PageTextItem>(&ci);
@@ -772,8 +774,7 @@ void ReaderScreen::render_page_(DrawBuffer& buf) {
           tlen = 63;
         std::memcpy(text, w.text, tlen);
         text[tlen] = '\0';
-        buf.draw_text_no_bg(reader_settings_.h_padding() + w.x, static_cast<int>(item->y_offset), text, false /*black*/,
-                            kScale);
+        buf.draw_text_no_bg(reader_settings_.h_padding() + w.x, static_cast<int>(item->y_offset), text, dm, kScale);
       }
     }
   }
@@ -783,7 +784,7 @@ void ReaderScreen::render_page_(DrawBuffer& buf) {
     if (!h)
       continue;
     const int hr_y = static_cast<int>(h->y_offset) + static_cast<int>(h->height) / 2;
-    buf.fill_rect(static_cast<int>(h->x_offset), hr_y - 1, static_cast<int>(h->width), 2, false);
+    buf.fill_rect(static_cast<int>(h->x_offset), hr_y - 1, static_cast<int>(h->width), 2, dm);
   }
 
   for (const auto& itd : images) {
@@ -829,6 +830,7 @@ uint16_t ReaderScreen::bottom_padding_(bool landscape) const {
 }
 
 void ReaderScreen::draw_bottom_(DrawBuffer& buf, bool landscape) {
+  const bool dm = app_ && app_->dark_mode();
   const int W = buf.width();
   const int H = buf.height();
 
@@ -837,15 +839,15 @@ void ReaderScreen::draw_bottom_(DrawBuffer& buf, bool landscape) {
     if (reader_settings_.progress_style == ProgressStyle::Percentage) {
       char pct_str[8];
       snprintf(pct_str, sizeof(pct_str), "%d%%", pct);
-      buf.draw_text_centered(W / 2, landscape ? H - 18 : H - 16, pct_str, true);
+      buf.draw_text_centered(W / 2, landscape ? H - 18 : H - 16, pct_str, !dm);
     } else {
       // Progress bar: a thin filled line at the very bottom of the screen.
       // Move it up 2px in landscape mode because of the screen edges being partially hidden.
       const int kBarY = landscape ? H - 4 : H - 2;
       constexpr int kBarH = 2;
       const int bar_w = pct * W / 100;
-      buf.fill_rect(0, kBarY, bar_w, kBarH, false);         // filled portion (black)
-      buf.fill_rect(bar_w, kBarY, W - bar_w, kBarH, true);  // unfilled portion (white)
+      buf.fill_rect(0, kBarY, bar_w, kBarH, dm);          // filled portion
+      buf.fill_rect(bar_w, kBarY, W - bar_w, kBarH, !dm); // unfilled portion
     }
   }
 
@@ -878,8 +880,8 @@ void ReaderScreen::draw_bottom_(DrawBuffer& buf, bool landscape) {
   const int bw = hint_font_.word_width(kBack, back_len, FontStyle::Regular);
   const int sw = hint_font_.word_width(kStay, stay_len, FontStyle::Regular);
 
-  buf.draw_text_proportional(btn0_pos - bw / 2, text_y, kBack, back_len, hint_font_, false);
-  buf.draw_text_proportional(btn1_pos - sw / 2, text_y, kStay, stay_len, hint_font_, false);
+  buf.draw_text_proportional(btn0_pos - bw / 2, text_y, kBack, back_len, hint_font_, dm);
+  buf.draw_text_proportional(btn1_pos - sw / 2, text_y, kStay, stay_len, hint_font_, dm);
 
   buf.set_rotation_transform(saved_rotation);
 }

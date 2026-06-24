@@ -147,6 +147,14 @@ class Application {
     save_settings_();
   }
 
+  bool dark_mode() const {
+    return dark_mode_;
+  }
+  void set_dark_mode(bool v) {
+    dark_mode_ = v;
+    save_settings_();
+  }
+
   int menu_font_size() const {
     return menu_font_size_;
   }
@@ -243,6 +251,7 @@ class Application {
   bool invert_bottom_paging_ = true;
   bool invert_side_buttons_ = false;
   bool rotate_display_ = false;
+  bool dark_mode_ = false;
 
   int menu_font_size_ = 0;
   uint16_t open_counter_ = 0;  // monotonically increasing; incremented each time a book is opened

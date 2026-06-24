@@ -50,6 +50,10 @@ static std::string get_list_format_label(BookListFormat fmt) {
   return "Book List: Title & Author";
 }
 
+static std::string get_dark_mode_label(bool dark_mode) {
+  return std::string("Dark Mode: ") + (dark_mode ? "On" : "Off");
+}
+
 static std::string get_rotate_display_label(bool rotated) {
   return std::string("Display: ") + (rotated ? "Landscape" : "Portrait");
 }
@@ -190,6 +194,9 @@ void SettingsScreen::on_start() {
   }
 
   // --- Appearance ---
+  idx_dark_mode_ = count();
+  add_item(get_dark_mode_label(app_ && app_->dark_mode()));
+
   idx_rotate_display_ = count();
   add_item(get_rotate_display_label(app_ && app_->rotate_display()));
 
@@ -350,6 +357,14 @@ void SettingsScreen::on_select(int index) {
       bool v = !app_->invert_side_buttons();
       app_->set_invert_side_buttons(v);
       set_item_label(idx_invert_side_, get_side_paging_label(v));
+    }
+    return;
+  }
+  if (index == idx_dark_mode_) {
+    if (app_) {
+      bool v = !app_->dark_mode();
+      app_->set_dark_mode(v);
+      set_item_label(idx_dark_mode_, get_dark_mode_label(v));
     }
     return;
   }
